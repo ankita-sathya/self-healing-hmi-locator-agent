@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Self-Healing HMI Locator Agent</title>
+    <style>
+        body {
+            background-color: #1e1e1e;
+            color: #d4d4d4;
+            font-family: 'Courier New', Courier, monospace;
+            margin: 0;
+            padding: 20px;
+        }
+        textarea, pre {
+            background-color: #282828;
+            color: #d4d4d4;
+            border: none;
+            resize: none;
+        }
+        button {
+            background-color: #505050;
+            color: #d4d4d4;
+            border: none;
+            padding: 10px 20px;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #666666;
+        }
+    </style>
+</head>
+<body>
+    <h1>Self-Healing HMI Locator Agent</h1>
+    <textarea id="input" rows="10" cols="50">
+{
+    "button1": {"selector": {"id": "btn1"}, "text": "Submit"},
+    "button2": {"selector": {}, "text": "Cancel"}
+}
+    </textarea>
+    <button id="run">Run</button>
+    <pre id="output"></pre>
+
+    <script>
+        document.getElementById('run').addEventListener('click', runAgent);
+        window.addEventListener('load', runAgent);
+
+        function runAgent() {
+            const input = document.getElementById('input').value;
+            const uiLayout = JSON.parse(input);
+            const broken = findBrokenSelectors(uiLayout);
+            const repaired = repairSelectors(uiLayout, broken);
+            const updated = updateWidgetTree(repaired, {"button1": {"text": "Submit Form"}});
+            document.getElementById('output').textContent = JSON.stringify(updated, null, 2);
+        }
+
+        function findBrokenSelectors(uiLayout) {
+            const broken = [];
+            for (const widget in uiLayout) {
+                if (uiLayout[widget].selector && !uiLayout[widget].selector.id) {
+                    broken.push(widget);
+                }
+            }
+            return broken;
+        }
+
+        function repairSelectors(uiLayout, broken) {
+            for (const widget of broken) {
+                uiLayout[widget].selector.id = `auto_${widget}`;
+            }
+            return uiLayout;
+        }
+
+        function updateWidgetTree(uiLayout, updates) {
+            for (const widget in updates) {
+                Object.assign(uiLayout[widget], updates[widget]);
+            }
+            return uiLayout;
+        }
+    </script>
+</body>
+</html>
